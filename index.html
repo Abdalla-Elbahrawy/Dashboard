@@ -17,6 +17,7 @@
             --glow-tue: #10b981;
             --glow-wed: #3b82f6;
             --glow-thu: #ec4899;
+            --glow-fri: #10b981;
         }
 
         body {
@@ -59,20 +60,26 @@
             -webkit-text-fill-color: transparent;
         }
 
+        .progress-container {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
         .progress-box {
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 12px;
             background: rgba(15, 23, 42, 0.6);
-            padding: 12px 20px;
+            padding: 10px 16px;
             border-radius: 16px;
             border: 1px solid rgba(255, 255, 255, 0.05);
         }
 
         .circular-progress {
             position: relative;
-            width: 65px;
-            height: 65px;
+            width: 55px;
+            height: 55px;
             border-radius: 50%;
             background: conic-gradient(var(--primary-neon) 0deg, #334155 0deg);
             display: flex;
@@ -83,15 +90,15 @@
         .circular-progress::before {
             content: "";
             position: absolute;
-            width: 52px;
-            height: 52px;
+            width: 43px;
+            height: 43px;
             border-radius: 50%;
             background-color: #111827;
         }
 
         .progress-value {
             position: relative;
-            font-size: 0.95rem;
+            font-size: 0.85rem;
             font-weight: bold;
         }
 
@@ -194,12 +201,13 @@
 
         .dashboard-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(4, 1fr);
             gap: 20px;
         }
 
-        @media (max-width: 1024px) { .dashboard-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 650px) { .dashboard-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 1200px) { .dashboard-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 850px) { .dashboard-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) { .dashboard-grid { grid-template-columns: 1fr; } }
 
         .day-card {
             background: var(--card-bg);
@@ -217,6 +225,7 @@
         .card-tue { border-top: 4px solid var(--glow-tue); }
         .card-wed { border-top: 4px solid var(--glow-wed); }
         .card-thu { border-top: 4px solid var(--glow-thu); }
+        .card-fri { border-top: 4px solid var(--glow-fri); }
 
         .day-title {
             text-align: center;
@@ -230,6 +239,7 @@
         .card-tue .day-title { color: var(--glow-tue); }
         .card-wed .day-title { color: var(--glow-wed); }
         .card-thu .day-title { color: var(--glow-thu); }
+        .card-fri .day-title { color: #34d399; }
     </style>
 </head>
 <body>
@@ -238,16 +248,30 @@
     <div class="header-dashboard">
         <div>
             <h2>⚡ لوحة المتابعة الرقمية - المهندس عبد الله</h2>
-            <span style="color: var(--text-muted); font-size: 0.85rem;">💡 اضغط <b>(+ إضافة)</b> لإضافة مهمة، أو <b>(×)</b> لحذفها، أو <b>اضغط مرتين</b> على الكلام لتعديله</span>
+            <span style="color: var(--text-muted); font-size: 0.85rem;">💡 اضغط <b>(+ إضافة)</b> لإضافة مهمة، أو <b>(×)</b> لحذفها، أو <b>اضغط مرتين</b> لتعديل النص</span>
         </div>
         
-        <div class="progress-box">
-            <div class="circular-progress" id="circularProgress">
-                <div class="progress-value" id="progressValue">0%</div>
+        <div class="progress-container">
+            <!-- عداد الروتين اليومي -->
+            <div class="progress-box">
+                <div class="circular-progress" id="fixedProgress">
+                    <div class="progress-value" id="fixedProgressVal">0%</div>
+                </div>
+                <div>
+                    <span style="font-weight: bold; font-size: 0.85rem; display: block; color: var(--primary-neon);">الروتين اليومي</span>
+                    <span id="fixedCount" style="font-size: 0.75rem; color: var(--text-muted);">0 مكتمل</span>
+                </div>
             </div>
-            <div>
-                <span style="font-weight: bold; font-size: 0.88rem; display: block;">الإنجاز الكلي</span>
-                <span id="progressCount" style="font-size: 0.8rem; color: var(--text-muted);">0 مكتمل</span>
+
+            <!-- عداد جدول الأسبوع -->
+            <div class="progress-box">
+                <div class="circular-progress" id="weeklyProgress">
+                    <div class="progress-value" id="weeklyProgressVal">0%</div>
+                </div>
+                <div>
+                    <span style="font-weight: bold; font-size: 0.85rem; display: block; color: #f59e0b;">مهام الأسبوع</span>
+                    <span id="weeklyCount" style="font-size: 0.75rem; color: var(--text-muted);">0 مكتمل</span>
+                </div>
             </div>
         </div>
 
@@ -262,12 +286,36 @@
     </div>
 
     <!-- 2. أيام الأسبوع -->
-    <h3 style="margin-bottom: 15px;">🗓️ جدول الأيام المتغيرة (السبت - الخميس)</h3>
+    <h3 style="margin-bottom: 15px;">🗓️ جدول الأيام المتغيرة (السبت - الجمعة)</h3>
     <div class="dashboard-grid" id="weeklyContainer"></div>
 </div>
 
+<!-- استدعاء مكتبات Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
 <script>
-    // البيانات الافتراضية
+    // ⚠️ ضع بيانات مشروعك من Firebase هنا
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_PROJECT.firebaseapp.com",
+        databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+        projectId: "YOUR_PROJECT",
+        storageBucket: "YOUR_PROJECT.appspot.com",
+        messagingSenderId: "XXXXX",
+        appId: "XXXXX"
+    };
+
+    let isFirebaseActive = false;
+    let db = null;
+
+    // التأكد من ضبط إعدادات الـ Firebase
+    if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY") {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        isFirebaseActive = true;
+    }
+
     const defaultFixed = [
         "سنه الفجر ركعتين", "صلاه الفجر جماعه", "ورد القران واذكار الصباح",
         "حفظ 3 ابيات من متن الشاطبيه", "سنه الضهر 4 ركعات", "صلاه الضهر في جماعه",
@@ -281,17 +329,47 @@
         mon: { name: "الإثنين", class: "card-mon", tasks: ["تطوير مشروع ESP32", "حل أكواد برمجة"] },
         tue: { name: "الثلاثاء", class: "card-tue", tasks: ["متابعة CCNA", "تحليل حملات إعلانية"] },
         wed: { name: "الأربعاء", class: "card-wed", tasks: ["تطبيق BIM / Revit", "مذاكرة مخططات"] },
-        thu: { name: "الخميس", class: "card-thu", tasks: ["مراجعة أسبوعية شاملة", "وقت استجمام وترفيه"] }
+        thu: { name: "الخميس", class: "card-thu", tasks: ["مراجعة أسبوعية شاملة", "وقت استجمام وترفيه"] },
+        fri: { name: "الجمعة", class: "card-fri", tasks: ["صلاة الجمعة في المسجد", "قراءة سورة الكهف", "كثرة الصلاة على النبي", "جلسة تخطيط للأسبوع الجديد"] }
     };
 
-    // تحميل البيانات من localStorage أو استخدام الافتراضية
-    let fixedTasks = JSON.parse(localStorage.getItem('app_fixed_tasks')) || defaultFixed;
-    let weeklyTasks = JSON.parse(localStorage.getItem('app_weekly_tasks')) || defaultWeekly;
+    let fixedTasks = defaultFixed;
+    let weeklyTasks = defaultWeekly;
+    let checksData = {};
+
+    if (isFirebaseActive) {
+        db.ref('dashboard_data').on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                fixedTasks = data.fixedTasks || defaultFixed;
+                weeklyTasks = data.weeklyTasks || defaultWeekly;
+                checksData = data.checksData || {};
+            } else {
+                saveData();
+            }
+            render();
+        });
+    } else {
+        // الحفظ المحلي إذا لم يتم ربط Firebase بعد
+        fixedTasks = JSON.parse(localStorage.getItem('app_fixed_tasks')) || defaultFixed;
+        weeklyTasks = JSON.parse(localStorage.getItem('app_weekly_tasks')) || defaultWeekly;
+        checksData = JSON.parse(localStorage.getItem('app_checks_data')) || {};
+        setTimeout(render, 100);
+    }
 
     function saveData() {
-        localStorage.setItem('app_fixed_tasks', JSON.stringify(fixedTasks));
-        localStorage.setItem('app_weekly_tasks', JSON.stringify(weeklyTasks));
-        render();
+        if (isFirebaseActive) {
+            db.ref('dashboard_data').set({
+                fixedTasks: fixedTasks,
+                weeklyTasks: weeklyTasks,
+                checksData: checksData
+            });
+        } else {
+            localStorage.setItem('app_fixed_tasks', JSON.stringify(fixedTasks));
+            localStorage.setItem('app_weekly_tasks', JSON.stringify(weeklyTasks));
+            localStorage.setItem('app_checks_data', JSON.stringify(checksData));
+            render();
+        }
     }
 
     function render() {
@@ -300,7 +378,7 @@
         fixedContainer.innerHTML = '';
         fixedTasks.forEach((task, index) => {
             const key = `fixed_check_${index}`;
-            const isChecked = localStorage.getItem(key) === 'true';
+            const isChecked = checksData[key] === true;
             fixedContainer.innerHTML += `
                 <div class="task-item">
                     <div class="task-left">
@@ -319,7 +397,7 @@
             let tasksHtml = '';
             dayData.tasks.forEach((task, index) => {
                 const key = `${dayKey}_check_${index}`;
-                const isChecked = localStorage.getItem(key) === 'true';
+                const isChecked = checksData[key] === true;
                 tasksHtml += `
                     <div class="task-item" style="margin-bottom: 8px;">
                         <div class="task-left">
@@ -346,8 +424,8 @@
     }
 
     function toggleCheck(key, checked) {
-        localStorage.setItem(key, checked);
-        render();
+        checksData[key] = checked;
+        saveData();
     }
 
     function addTask(section) {
@@ -387,30 +465,40 @@
     }
 
     function calculateProgress() {
-        const checkboxes = document.querySelectorAll('input[type="checkbox"]');
-        let total = checkboxes.length;
-        let checkedCount = 0;
-        checkboxes.forEach(cb => { if (cb.checked) checkedCount++; });
+        // 1. حساب الروتين اليومي
+        let fixedTotal = fixedTasks.length;
+        let fixedChecked = 0;
+        fixedTasks.forEach((_, index) => {
+            if (checksData[`fixed_check_${index}`] === true) fixedChecked++;
+        });
 
-        let percent = total > 0 ? Math.round((checkedCount / total) * 100) : 0;
-        document.getElementById('circularProgress').style.background = `conic-gradient(var(--primary-neon) ${percent * 3.6}deg, #334155 0deg)`;
-        document.getElementById('progressValue').innerText = percent + '%';
-        document.getElementById('progressCount').innerText = `${checkedCount} من ${total}`;
+        let fixedPercent = fixedTotal > 0 ? Math.round((fixedChecked / fixedTotal) * 100) : 0;
+        document.getElementById('fixedProgress').style.background = `conic-gradient(var(--primary-neon) ${fixedPercent * 3.6}deg, #334155 0deg)`;
+        document.getElementById('fixedProgressVal').innerText = fixedPercent + '%';
+        document.getElementById('fixedCount').innerText = `${fixedChecked} من ${fixedTotal}`;
+
+        // 2. حساب جدول الأسبوع
+        let weeklyTotal = 0;
+        let weeklyChecked = 0;
+        for (const [dayKey, dayData] of Object.entries(weeklyTasks)) {
+            dayData.tasks.forEach((_, index) => {
+                weeklyTotal++;
+                if (checksData[`${dayKey}_check_${index}`] === true) weeklyChecked++;
+            });
+        }
+
+        let weeklyPercent = weeklyTotal > 0 ? Math.round((weeklyChecked / weeklyTotal) * 100) : 0;
+        document.getElementById('weeklyProgress').style.background = `conic-gradient(#f59e0b ${weeklyPercent * 3.6}deg, #334155 0deg)`;
+        document.getElementById('weeklyProgressVal').innerText = weeklyPercent + '%';
+        document.getElementById('weeklyCount').innerText = `${weeklyChecked} من ${weeklyTotal}`;
     }
 
     function resetAllCheckboxes() {
         if (confirm("هل تريد تصفير علامات الصح لبدء يوم/أسبوع جديد؟")) {
-            for (let i = 0; i < localStorage.length; i++) {
-                const key = localStorage.key(i);
-                if (key.includes('_check_')) {
-                    localStorage.setItem(key, 'false');
-                }
-            }
-            render();
+            checksData = {};
+            saveData();
         }
     }
-
-    render();
 </script>
 
 </body>
